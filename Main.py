@@ -5,7 +5,7 @@ import io
 from datetime import datetime, timedelta
 
 # --- ВСТАВЬТЕ СЮДА ВАШ ТОКЕН ОТ @BotFather ---
-BOT_TOKEN = "ВАШ_ТОКЕН_ЗДЕСЬ"
+BOT_TOKEN = "9274631449:AAGiIyjg_M0153piW67lbigYozlCTpdxFx0"
 bot = telebot.TeleBot(BOT_TOKEN, parse_mode="Markdown")
 
 class Mortgage:
