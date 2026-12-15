@@ -55,7 +55,8 @@
     body.dark .text-slate-600 { color: #94a3b8 !important; }
     body.dark .text-slate-500 { color: #94a3b8 !important; }
     body.dark input,
-    body.dark select {
+    body.dark select,
+    body.dark textarea {
       background-color: #0f172a !important;
       color: #f8fafc !important;
       border-color: #334155 !important;
@@ -673,6 +674,45 @@
       <div class="flex justify-end gap-2 pt-1">
         <button id="cancelResetBtn" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Отмена</button>
         <button id="confirmResetBtn" type="button" class="px-4 py-2 text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-sm transition">Удалить всё</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export / Backup Modal (Telegram-friendly) -->
+  <div id="exportJsonModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg overflow-hidden">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Резервная копия (JSON)</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Скопируйте код, отправьте себе в «Избранное» или вставьте для восстановления</p>
+        </div>
+        <button id="closeExportModalBtn" type="button" class="text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <textarea id="exportJsonTextarea" rows="7" class="w-full text-xs font-mono border border-slate-200 rounded-xl p-3 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Здесь появится JSON..."></textarea>
+        <div class="flex flex-wrap gap-2">
+          <button id="copyJsonBtn" type="button" class="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            Скопировать
+          </button>
+          <button id="shareJsonBtn" type="button" class="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition">
+            <i data-lucide="share-2" class="w-4 h-4"></i>
+            Поделиться
+          </button>
+          <button id="downloadJsonBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            Файл
+          </button>
+        </div>
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+          <span class="text-xs text-slate-500">Вставили свой JSON выше?</span>
+          <button id="applyPastedJsonBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 border border-indigo-200 rounded-xl transition">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+            Восстановить из текста
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -1788,15 +1828,122 @@
         showToast(`Скопировано операций: ${prevTxs.length}`, 'success');
       });
 
+      function copyTextSafe(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      function triggerJsonDownload(jsonStr) {
+        try {
+          const blob = new Blob([jsonStr], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `fin-analysis-${state.selectedMonth}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (e) {}
+      }
+
+      const exportModal = document.getElementById('exportJsonModal');
+      function openExportModal() {
+        const jsonStr = JSON.stringify(state, null, 2);
+        document.getElementById('exportJsonTextarea').value = jsonStr;
+        exportModal.classList.remove('hidden');
+        exportModal.classList.add('flex');
+        lucide.createIcons();
+      }
+      function closeExportModal() {
+        exportModal.classList.add('hidden');
+        exportModal.classList.remove('flex');
+      }
+
+      document.getElementById('closeExportModalBtn').addEventListener('click', closeExportModal);
+
       document.getElementById('exportDataBtn').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `fin-analysis-${state.selectedMonth}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('Данные экспортированы в JSON', 'success');
+        const jsonStr = JSON.stringify(state, null, 2);
+        // Inside Telegram WebView blob downloads are blocked, so open the Telegram-friendly backup modal and copy automatically
+        if (tg && tg.initData) {
+          copyTextSafe(jsonStr).then(() => {
+            openExportModal();
+            haptic('success');
+            showToast('JSON скопирован в буфер обмена', 'success');
+          });
+        } else {
+          triggerJsonDownload(jsonStr);
+          openExportModal();
+          showToast('Резервная копия готова', 'success');
+        }
+      });
+
+      document.getElementById('copyJsonBtn').addEventListener('click', () => {
+        const text = document.getElementById('exportJsonTextarea').value;
+        copyTextSafe(text).then(() => {
+          haptic('success');
+          showToast('JSON скопирован в буфер обмена', 'success');
+        });
+      });
+
+      document.getElementById('shareJsonBtn').addEventListener('click', async () => {
+        const text = document.getElementById('exportJsonTextarea').value;
+        const fileName = `fin-analysis-${state.selectedMonth}.json`;
+        if (navigator.share) {
+          try {
+            const file = new File([text], fileName, { type: 'application/json' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({ title: 'ФинАнализ — резервная копия', files: [file] });
+              return;
+            }
+            await navigator.share({ title: 'ФинАнализ — резервная копия', text });
+            return;
+          } catch (e) {
+            if (e && e.name === 'AbortError') return;
+          }
+        }
+        copyTextSafe(text).then(() => {
+          showToast('Скопировано — вставьте в «Избранное» в Telegram', 'info');
+        });
+      });
+
+      document.getElementById('downloadJsonBtn').addEventListener('click', () => {
+        const text = document.getElementById('exportJsonTextarea').value;
+        triggerJsonDownload(text);
+        showToast('Попытка скачивания файла запущена', 'info');
+      });
+
+      document.getElementById('applyPastedJsonBtn').addEventListener('click', () => {
+        try {
+          const parsed = JSON.parse(document.getElementById('exportJsonTextarea').value);
+          if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.loans) || !parsed.mortgage) {
+            showToast('Неверный формат JSON', 'error');
+            return;
+          }
+          state = parsed;
+          saveState();
+          document.getElementById('currencySelect').value = state.currency || '₽';
+          applyTheme();
+          switchTab(state.activeTab || 'budget');
+          closeExportModal();
+          haptic('success');
+          showToast('Данные восстановлены из текста', 'success');
+        } catch (err) {
+          showToast('Ошибка разбора JSON', 'error');
+        }
       });
 
       // Tab 1 events
