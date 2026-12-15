@@ -274,6 +274,10 @@
               <i data-lucide="copy" class="w-3.5 h-3.5"></i>
               Скопировать с прошлого месяца
             </button>
+            <button id="openCsvImportBtn" type="button" class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg px-2.5 py-1 transition">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+              Импорт CSV из банка
+            </button>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <div class="relative">
@@ -389,6 +393,63 @@
         <i data-lucide="credit-card" class="w-10 h-10 text-slate-300 mx-auto mb-3"></i>
         <h3 class="text-base font-semibold text-slate-800">Нет активных кредитов</h3>
         <p class="text-sm text-slate-500 mt-1">Добавьте кредит, чтобы построить график платежей и отмечать погашения.</p>
+      </div>
+
+      <!-- Mandatory Recurring Payments (Subscriptions, Utilities, Haircut, etc.) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Обязательные ежемесячные платежи</h3>
+            <p class="text-xs text-slate-500">Подписки, ЖКХ, стрижка и регулярные траты — при отметке автоматически попадают в расходы</p>
+          </div>
+          <div class="text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl">
+            За <span id="recMonthLabel">—</span>: <span id="recPaidSummary" class="text-indigo-600">0 ₽</span>
+          </div>
+        </div>
+
+        <form id="recForm" class="p-4 sm:p-5 bg-slate-50/70 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-4">
+            <input id="recNameInput" type="text" required placeholder="Название (напр. ЖКХ, Стрижка, Подписка)" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="sm:col-span-3">
+            <select id="recCategoryInput" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Жильё и ЖКХ">Жильё и ЖКХ</option>
+              <option value="Подписки и связь">Подписки и связь</option>
+              <option value="Красота и уход">Красота и уход</option>
+              <option value="Транспорт">Транспорт</option>
+              <option value="Здоровье">Здоровье</option>
+              <option value="Прочее">Прочее</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <input id="recAmountInput" type="text" inputmode="decimal" required placeholder="Сумма" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="sm:col-span-1">
+            <input id="recDayInput" type="number" min="1" max="31" value="10" title="День месяца" class="w-full text-sm border border-slate-200 rounded-xl px-2.5 py-2 bg-white text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="sm:col-span-2">
+            <button type="submit" class="w-full py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition flex items-center justify-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Добавить
+            </button>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 w-14 text-center">Оплачено</th>
+                <th class="py-3 px-4">Платёж</th>
+                <th class="py-3 px-4 hidden sm:table-cell">Категория</th>
+                <th class="py-3 px-4 hidden sm:table-cell text-center">День</th>
+                <th class="py-3 px-4 text-right">Сумма</th>
+                <th class="py-3 px-4 text-right w-14"></th>
+              </tr>
+            </thead>
+            <tbody id="recTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -652,7 +713,7 @@
   </main>
 
   <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-    <span>Данные хранятся локально на устройстве и в Telegram CloudStorage</span>
+    <span id="cloudSyncStatus">Данные хранятся локально и в Telegram CloudStorage</span>
     <button id="resetDemoBtn" type="button" class="inline-flex items-center gap-1.5 font-medium text-rose-600 hover:text-rose-700 hover:underline transition">
       <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
       Очистить все данные
@@ -713,6 +774,56 @@
             Восстановить из текста
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CSV Bank Import Modal -->
+  <div id="csvImportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Импорт выписки из банка (CSV)</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Поддерживаются выгрузки Т-Банк, Сбер, Альфа, ВТБ и другие CSV (UTF-8 / Windows-1251)</p>
+        </div>
+        <button id="closeCsvModalBtn" type="button" class="text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto custom-scroll">
+        <div class="flex flex-wrap items-center gap-3">
+          <input id="csvFileInput" type="file" accept=".csv,text/csv" class="hidden" />
+          <button id="chooseCsvFileBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            Выбрать CSV-файл
+          </button>
+          <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+            <input id="csvSkipDuplicates" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-indigo-600" />
+            Пропускать дубликаты (совпадает дата и сумма)
+          </label>
+        </div>
+
+        <div id="csvPreviewSummary" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 flex flex-wrap gap-4"></div>
+
+        <div id="csvPreviewTableWrap" class="hidden overflow-x-auto max-h-64 border border-slate-200 rounded-xl custom-scroll">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 sticky top-0">
+              <tr class="text-slate-500 uppercase border-b border-slate-200">
+                <th class="py-2 px-3">Дата</th>
+                <th class="py-2 px-3">Категория</th>
+                <th class="py-2 px-3">Описание</th>
+                <th class="py-2 px-3 text-right">Сумма</th>
+              </tr>
+            </thead>
+            <tbody id="csvPreviewBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="p-4 border-t border-slate-100 flex justify-end gap-2">
+        <button id="cancelCsvModalBtn" type="button" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Отмена</button>
+        <button id="confirmCsvImportBtn" type="button" disabled class="px-4 py-2 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl transition">
+          Импортировать
+        </button>
       </div>
     </div>
   </div>
@@ -784,7 +895,7 @@
 
       const CATEGORIES = {
         income: ['Зарплата', 'Фриланс', 'Инвестиции', 'Кэшбэк и бонусы', 'Подарки', 'Прочее'],
-        expense: ['Продукты', 'Жильё и ЖКХ', 'Транспорт', 'Кафе и рестораны', 'Здоровье', 'Развлечения', 'Одежда', 'Прочее']
+        expense: ['Продукты', 'Жильё и ЖКХ', 'Подписки и связь', 'Красота и уход', 'Транспорт', 'Кафе и рестораны', 'Здоровье', 'Развлечения', 'Одежда', 'Кредиты', 'Ипотека', 'Прочее']
       };
 
       const MONTH_NAMES = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
@@ -797,6 +908,7 @@
           selectedMonth: '2026-12',
           transactions: [],
           loans: [],
+          recurringPayments: [],
           selectedLoanId: null,
           mortgage: {
             amount: 0,
@@ -826,6 +938,127 @@
         return createDefaultState();
       }
 
+      function setCloudStatus(text) {
+        const el = document.getElementById('cloudSyncStatus');
+        if (el) el.textContent = text;
+      }
+
+      function splitUtf8Chunks(str, maxBytes = 3200) {
+        const encoder = new TextEncoder();
+        const chunks = [];
+        let current = '';
+        let currentBytes = 0;
+        for (const ch of str) {
+          const chBytes = encoder.encode(ch).length;
+          if (currentBytes + chBytes > maxBytes) {
+            chunks.push(current);
+            current = ch;
+            currentBytes = chBytes;
+          } else {
+            current += ch;
+            currentBytes += chBytes;
+          }
+        }
+        if (current) chunks.push(current);
+        return chunks;
+      }
+
+      let cloudSaveTimer = null;
+      function saveToCloudStorage(serialized) {
+        if (!tg || !tg.CloudStorage) return;
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = setTimeout(() => {
+          try {
+            const chunks = splitUtf8Chunks(serialized, 3200);
+            if (chunks.length > 50) {
+              setCloudStatus('Объём данных превысил лимит Telegram CloudStorage — используйте Экспорт JSON');
+              return;
+            }
+            const meta = JSON.stringify({ count: chunks.length, ts: Date.now() });
+            tg.CloudStorage.setItem('fin_v2_meta', meta, (err) => {
+              if (err) {
+                setCloudStatus('Ошибка синхронизации с Telegram CloudStorage');
+                return;
+              }
+              let pending = chunks.length;
+              let failed = false;
+              chunks.forEach((chunk, idx) => {
+                tg.CloudStorage.setItem(`fin_v2_c_${idx}`, chunk, (cErr) => {
+                  if (cErr) failed = true;
+                  pending--;
+                  if (pending === 0) {
+                    setCloudStatus(failed ? 'Частичная ошибка синхронизации CloudStorage' : `Синхронизировано с Telegram (${chunks.length} ч.)`);
+                  }
+                });
+              });
+            });
+          } catch (e) {
+            setCloudStatus('Ошибка доступа к Telegram CloudStorage');
+          }
+        }, 300);
+      }
+
+      function syncDebtAndRecurringExpenses() {
+        // Keep manual transactions + CSV imports, rebuild auto-synced debt & recurring transactions
+        const manual = state.transactions.filter(t => !t.autoSyncKey);
+        const synced = [];
+
+        // 1. Marked loan payments -> expense transactions
+        (state.loans || []).forEach(loan => {
+          const schedule = calcLoanSchedule(loan);
+          const paidSet = new Set(loan.paidMonths || []);
+          schedule.forEach(row => {
+            if (paidSet.has(row.num) && row.payment > 0) {
+              synced.push({
+                id: `auto-loan-${loan.id}-${row.num}`,
+                autoSyncKey: `loan:${loan.id}:${row.num}`,
+                type: 'expense',
+                category: 'Кредиты',
+                amount: Math.round(row.payment * 100) / 100,
+                date: `${row.ym}-10`,
+                desc: `Кредит «${loan.name}» (платёж №${row.num})`
+              });
+            }
+          });
+        });
+
+        // 2. Marked mortgage payments -> expense transactions
+        const mortSim = simulateMortgage(state.mortgage, true);
+        const mortPaidSet = new Set((state.mortgage && state.mortgage.paidMonths) || []);
+        mortSim.rows.forEach(row => {
+          const totalPay = row.payment + row.extra;
+          if (mortPaidSet.has(row.month) && totalPay > 0) {
+            synced.push({
+              id: `auto-mort-${row.month}`,
+              autoSyncKey: `mortgage:${row.month}`,
+              type: 'expense',
+              category: 'Ипотека',
+              amount: Math.round(totalPay * 100) / 100,
+              date: `${row.ym}-10`,
+              desc: `Ипотека (платёж №${row.month}${row.extra > 0 ? ' + досрочно' : ''})`
+            });
+          }
+        });
+
+        // 3. Marked recurring mandatory payments -> expense transactions
+        (state.recurringPayments || []).forEach(rec => {
+          (rec.paidMonths || []).forEach(ym => {
+            const day = String(Math.min(28, Math.max(1, parseInt(rec.day, 10) || 10))).padStart(2, '0');
+            synced.push({
+              id: `auto-rec-${rec.id}-${ym}`,
+              autoSyncKey: `rec:${rec.id}:${ym}`,
+              type: 'expense',
+              category: rec.category || 'Прочее',
+              amount: Math.round(Number(rec.amount) * 100) / 100,
+              date: `${ym}-${day}`,
+              desc: `${rec.name} (обязательный платёж)`
+            });
+          });
+        });
+
+        state.transactions = manual.concat(synced);
+      }
+
       function saveState() {
         const serialized = JSON.stringify(state);
         try {
@@ -833,13 +1066,7 @@
         } catch (e) {
           // ignore storage errors
         }
-        try {
-          if (tg && tg.CloudStorage && serialized.length <= 4096) {
-            tg.CloudStorage.setItem(STORAGE_KEY, serialized);
-          }
-        } catch (e) {
-          // ignore Telegram CloudStorage errors
-        }
+        saveToCloudStorage(serialized);
       }
 
       let state = loadState();
@@ -1139,6 +1366,8 @@
         const panel = document.getElementById('selectedLoanPanel');
         const placeholder = document.getElementById('noLoansPlaceholder');
 
+        renderRecurringPayments();
+
         if (!state.loans.length) {
           grid.innerHTML = '';
           panel.classList.add('hidden');
@@ -1194,6 +1423,47 @@
 
         const activeLoan = state.loans.find(l => l.id === state.selectedLoanId);
         renderSelectedLoanSchedule(activeLoan);
+        lucide.createIcons();
+      }
+
+      function renderRecurringPayments() {
+        const list = state.recurringPayments || [];
+        const ym = state.selectedMonth;
+        document.getElementById('recMonthLabel').textContent = formatMonthLabel(ym);
+
+        const paidTotal = list
+          .filter(r => (r.paidMonths || []).includes(ym))
+          .reduce((s, r) => s + Number(r.amount || 0), 0);
+        const allTotal = list.reduce((s, r) => s + Number(r.amount || 0), 0);
+        document.getElementById('recPaidSummary').textContent = `${fmtMoney(paidTotal)} из ${fmtMoney(allTotal)}`;
+
+        const tbody = document.getElementById('recTableBody');
+        if (!list.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Добавьте регулярные платежи: подписки, ЖКХ, стрижку и др.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = list.map(rec => {
+          const isPaid = (rec.paidMonths || []).includes(ym);
+          return `
+            <tr class="${isPaid ? 'bg-emerald-50/50 text-slate-500' : 'hover:bg-slate-50'} transition">
+              <td class="py-2.5 px-4 text-center">
+                <input type="checkbox" data-toggle-rec="${rec.id}" ${isPaid ? 'checked' : ''} class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+              </td>
+              <td class="py-2.5 px-4 font-semibold ${isPaid ? 'line-through text-slate-400' : 'text-slate-900'}">${rec.name}</td>
+              <td class="py-2.5 px-4 hidden sm:table-cell">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-700">${rec.category}</span>
+              </td>
+              <td class="py-2.5 px-4 hidden sm:table-cell text-center text-slate-500">${rec.day || 10}-е</td>
+              <td class="py-2.5 px-4 text-right font-semibold">${fmtMoney(rec.amount)}</td>
+              <td class="py-2.5 px-4 text-right">
+                <button type="button" data-del-rec="${rec.id}" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg transition" title="Удалить">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
         lucide.createIcons();
       }
 
@@ -1582,7 +1852,8 @@
 
         const monthTxs = state.transactions.filter(t => t.date && t.date.startsWith(month));
         const income = monthTxs.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
-        const regularExpensesList = monthTxs.filter(t => t.type === 'expense');
+        // Exclude auto-synced loan/mortgage transactions here because debtStats computes them directly
+        const regularExpensesList = monthTxs.filter(t => t.type === 'expense' && (!t.autoSyncKey || t.autoSyncKey.startsWith('rec:')));
         const regularExpense = regularExpensesList.reduce((s, t) => s + Number(t.amount), 0);
 
         const debtStats = getMonthDebtStats(month);
@@ -1661,7 +1932,7 @@
           state.transactions.filter(t => t.type === 'income' && t.date.startsWith(m)).reduce((s, t) => s + Number(t.amount), 0)
         );
         const expSeries = months6.map(m => {
-          const reg = state.transactions.filter(t => t.type === 'expense' && t.date.startsWith(m)).reduce((s, t) => s + Number(t.amount), 0);
+          const reg = state.transactions.filter(t => t.type === 'expense' && (!t.autoSyncKey || t.autoSyncKey.startsWith('rec:')) && t.date.startsWith(m)).reduce((s, t) => s + Number(t.amount), 0);
           const d = getMonthDebtStats(m);
           return reg + d.paidLoansTotal + d.paidMortgageTotal;
         });
@@ -2038,6 +2309,7 @@
           if (cb.checked) set.add(num);
           else set.delete(num);
           loan.paidMonths = Array.from(set).sort((a, b) => a - b);
+          syncDebtAndRecurringExpenses();
           saveState();
           haptic('light');
           renderLoans();
@@ -2055,6 +2327,7 @@
           }
           if (!loan.customPayments) loan.customPayments = {};
           loan.customPayments[num] = parsed;
+          syncDebtAndRecurringExpenses();
           saveState();
           haptic('success');
           renderLoans();
@@ -2069,6 +2342,7 @@
         const loan = state.loans.find(l => l.id === state.selectedLoanId);
         if (!loan || !loan.customPayments) return;
         delete loan.customPayments[num];
+        syncDebtAndRecurringExpenses();
         saveState();
         renderLoans();
         showToast('Платёж сброшен к расчётному');
@@ -2083,6 +2357,7 @@
         if (cb.checked) set.add(num);
         else set.delete(num);
         state.mortgage.paidMonths = Array.from(set).sort((a, b) => a - b);
+        syncDebtAndRecurringExpenses();
         saveState();
         haptic('light');
         renderMortgage();
@@ -2124,9 +2399,265 @@
           else set.delete(num);
           state.mortgage.paidMonths = Array.from(set).sort((a, b) => a - b);
         }
+        syncDebtAndRecurringExpenses();
         saveState();
         haptic('light');
         renderSummary();
+      });
+
+      // Recurring Mandatory Payments Events
+      document.getElementById('recForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('recNameInput').value.trim();
+        const category = document.getElementById('recCategoryInput').value;
+        const amount = parseDecimal(document.getElementById('recAmountInput').value);
+        const day = parseInt(document.getElementById('recDayInput').value, 10) || 10;
+        if (!name || !Number.isFinite(amount) || amount <= 0) {
+          showToast('Укажите название и сумму', 'error');
+          return;
+        }
+        if (!state.recurringPayments) state.recurringPayments = [];
+        state.recurringPayments.push({
+          id: 'rec-' + Date.now(),
+          name,
+          category,
+          amount,
+          day: Math.min(31, Math.max(1, day)),
+          paidMonths: []
+        });
+        document.getElementById('recNameInput').value = '';
+        document.getElementById('recAmountInput').value = '';
+        saveState();
+        haptic('success');
+        renderRecurringPayments();
+        showToast('Обязательный платёж добавлен', 'success');
+      });
+
+      document.getElementById('recTableBody').addEventListener('change', (e) => {
+        const cb = e.target.closest('[data-toggle-rec]');
+        if (!cb) return;
+        const id = cb.dataset.toggleRec;
+        const rec = (state.recurringPayments || []).find(r => r.id === id);
+        if (!rec) return;
+        const ym = state.selectedMonth;
+        const set = new Set(rec.paidMonths || []);
+        if (cb.checked) set.add(ym);
+        else set.delete(ym);
+        rec.paidMonths = Array.from(set);
+        syncDebtAndRecurringExpenses();
+        saveState();
+        haptic('light');
+        renderRecurringPayments();
+      });
+
+      document.getElementById('recTableBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-del-rec]');
+        if (!btn) return;
+        const id = btn.dataset.delRec;
+        state.recurringPayments = (state.recurringPayments || []).filter(r => r.id !== id);
+        syncDebtAndRecurringExpenses();
+        saveState();
+        renderRecurringPayments();
+        showToast('Платёж удалён');
+      });
+
+      // CSV Bank Statement Import Logic
+      let parsedCsvTransactions = [];
+      const csvModal = document.getElementById('csvImportModal');
+
+      function openCsvModal() {
+        parsedCsvTransactions = [];
+        document.getElementById('csvPreviewSummary').classList.add('hidden');
+        document.getElementById('csvPreviewTableWrap').classList.add('hidden');
+        document.getElementById('confirmCsvImportBtn').disabled = true;
+        csvModal.classList.remove('hidden');
+        csvModal.classList.add('flex');
+        lucide.createIcons();
+      }
+      function closeCsvModal() {
+        csvModal.classList.add('hidden');
+        csvModal.classList.remove('flex');
+      }
+
+      document.getElementById('openCsvImportBtn').addEventListener('click', openCsvModal);
+      document.getElementById('closeCsvModalBtn').addEventListener('click', closeCsvModal);
+      document.getElementById('cancelCsvModalBtn').addEventListener('click', closeCsvModal);
+      document.getElementById('chooseCsvFileBtn').addEventListener('click', () => {
+        document.getElementById('csvFileInput').click();
+      });
+
+      function detectCategoryFromBankText(text, isIncome) {
+        const t = (text || '').toLowerCase();
+        if (isIncome) {
+          if (/зарплат|аванс|оплата труда/.test(t)) return 'Зарплата';
+          if (/кэшбэк|бонус|процент/.test(t)) return 'Кэшбэк и бонусы';
+          return 'Прочее';
+        }
+        if (/пятёрочк|пятерочк|магнит|перекрёст|перекрест|лента|вкусвилл|ашан|дикси|супермаркет|продукт|молоко|хлеб/.test(t)) return 'Продукты';
+        if (/жкх|коммун|электроэнерг|водоканал|квартплат|интернет|мтс|билайн|мегафон|теле2|ростелеком|связь|подписк|яндекс плюс|spotify|netflix/.test(t)) return 'Жильё и ЖКХ';
+        if (/такси|яндекс го|uber|метро|азс|лукойл|газпромнефт|роснефть|парковк|транспорт|ржд|авиа/.test(t)) return 'Транспорт';
+        if (/кафе|ресторан|кофе|кофейн|бургер|додо|вкусно|kfc|макдональд|столов|шаверм/.test(t)) return 'Кафе и рестораны';
+        if (/аптек|клиник|врач|медиц|стоматолог|анализ|здоров/.test(t)) return 'Здоровье';
+        if (/стрижк|барбер|салон|красот|парикмахер/.test(t)) return 'Красота и уход';
+        if (/одежд|обув|wildberries|ozon|lamoda|zara|спортмастер/.test(t)) return 'Одежда';
+        if (/кино|театр|развлеч|игр|steam|концерт/.test(t)) return 'Развлечения';
+        return 'Прочее';
+      }
+
+      function normalizeBankDate(raw) {
+        const s = String(raw || '').trim().split(' ')[0];
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+        const dmy = s.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+        if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+        const dmy2 = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (dmy2) return `${dmy2[3]}-${dmy2[2]}-${dmy2[1]}`;
+        return '';
+      }
+
+      function parseCsvLine(line, delim) {
+        const res = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+            else inQuotes = !inQuotes;
+          } else if (ch === delim && !inQuotes) {
+            res.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        res.push(cur.trim());
+        return res;
+      }
+
+      function parseBankCsvText(text) {
+        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length < 2) return [];
+        const headerLine = lines[0];
+        const delim = (headerLine.split(';').length >= headerLine.split(',').length) ? ';' : ',';
+        const headers = parseCsvLine(headerLine, delim).map(h => h.toLowerCase());
+
+        const dateIdx = headers.findIndex(h => /дата|date/.test(h));
+        const amountIdx = headers.findIndex(h => /сумма операции|сумма платежа|сумма|amount/.test(h));
+        const incIdx = headers.findIndex(h => /приход|зачисление|credit/.test(h));
+        const expIdx = headers.findIndex(h => /расход|списание|debit/.test(h));
+        const descIdx = headers.findIndex(h => /описание|назначение|наименование|description|комментарий/.test(h));
+        const catIdx = headers.findIndex(h => /категория|category/.test(h));
+
+        const results = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = parseCsvLine(lines[i], delim);
+          if (!cols.length) continue;
+
+          const date = normalizeBankDate(dateIdx >= 0 ? cols[dateIdx] : cols[0]);
+          if (!date) continue;
+
+          let signedAmt = NaN;
+          if (incIdx >= 0 && expIdx >= 0) {
+            const incVal = parseDecimal(cols[incIdx]);
+            const expVal = parseDecimal(cols[expIdx]);
+            if (Number.isFinite(incVal) && incVal > 0) signedAmt = incVal;
+            else if (Number.isFinite(expVal) && expVal !== 0) signedAmt = -Math.abs(expVal);
+          } else if (amountIdx >= 0) {
+            signedAmt = parseDecimal(cols[amountIdx]);
+          } else {
+            // Fallback: find first numeric column after date
+            for (let c = 0; c < cols.length; c++) {
+              if (c === dateIdx) continue;
+              const v = parseDecimal(cols[c]);
+              if (Number.isFinite(v) && v !== 0) { signedAmt = v; break; }
+            }
+          }
+
+          if (!Number.isFinite(signedAmt) || signedAmt === 0) continue;
+          const type = signedAmt > 0 ? 'income' : 'expense';
+          const amount = Math.abs(signedAmt);
+          const desc = (descIdx >= 0 ? cols[descIdx] : '') || (catIdx >= 0 ? cols[catIdx] : '') || 'Банковская операция';
+          const bankCat = catIdx >= 0 ? cols[catIdx] : '';
+          const category = detectCategoryFromBankText(`${bankCat} ${desc}`, type === 'income');
+
+          results.push({ type, category, amount, date, desc });
+        }
+        return results;
+      }
+
+      document.getElementById('csvFileInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const buf = reader.result;
+          let text = new TextDecoder('utf-8').decode(buf);
+          // Fallback to windows-1251 if replacement character appears (common for Russian banks)
+          if (text.includes('�')) {
+            try { text = new TextDecoder('windows-1251').decode(buf); } catch (err) {}
+          }
+          parsedCsvTransactions = parseBankCsvText(text);
+          const sumEl = document.getElementById('csvPreviewSummary');
+          const wrapEl = document.getElementById('csvPreviewTableWrap');
+          const bodyEl = document.getElementById('csvPreviewBody');
+          const confirmBtn = document.getElementById('confirmCsvImportBtn');
+
+          if (!parsedCsvTransactions.length) {
+            sumEl.classList.remove('hidden');
+            sumEl.textContent = 'Не удалось распознать операции. Убедитесь, что в CSV есть колонки с датой и суммой.';
+            wrapEl.classList.add('hidden');
+            confirmBtn.disabled = true;
+            return;
+          }
+
+          const incSum = parsedCsvTransactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+          const expSum = parsedCsvTransactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+          sumEl.classList.remove('hidden');
+          sumEl.innerHTML = `<span>Найдено операций: <strong>${parsedCsvTransactions.length}</strong></span> <span class="text-emerald-600">Доходы: <strong>+${fmtMoney(incSum)}</strong></span> <span class="text-rose-600">Расходы: <strong>−${fmtMoney(expSum)}</strong></span>`;
+
+          bodyEl.innerHTML = parsedCsvTransactions.slice(0, 50).map(t => `
+            <tr>
+              <td class="py-1.5 px-3 whitespace-nowrap text-slate-500">${t.date}</td>
+              <td class="py-1.5 px-3">${t.category}</td>
+              <td class="py-1.5 px-3 text-slate-700">${t.desc}</td>
+              <td class="py-1.5 px-3 text-right font-semibold ${t.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'income' ? '+' : '−'}${fmtMoney(t.amount)}</td>
+            </tr>
+          `).join('');
+          wrapEl.classList.remove('hidden');
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = `Импортировать (${parsedCsvTransactions.length})`;
+        };
+        reader.readAsArrayBuffer(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('confirmCsvImportBtn').addEventListener('click', () => {
+        if (!parsedCsvTransactions.length) return;
+        const skipDups = document.getElementById('csvSkipDuplicates').checked;
+        let added = 0;
+        parsedCsvTransactions.forEach((tx, idx) => {
+          if (skipDups) {
+            const exists = state.transactions.some(ex => ex.date === tx.date && ex.type === tx.type && Math.abs(Number(ex.amount) - tx.amount) < 0.01);
+            if (exists) return;
+          }
+          state.transactions.push({
+            id: `csv-${Date.now()}-${idx}`,
+            type: tx.type,
+            category: tx.category,
+            amount: tx.amount,
+            date: tx.date,
+            desc: tx.desc
+          });
+          added++;
+        });
+        if (parsedCsvTransactions[0] && parsedCsvTransactions[0].date) {
+          state.selectedMonth = parsedCsvTransactions[0].date.slice(0, 7);
+        }
+        saveState();
+        closeCsvModal();
+        renderBudget();
+        haptic('success');
+        showToast(`Импортировано операций: ${added}`, 'success');
       });
 
       document.getElementById('markPastPaidBtn').addEventListener('click', () => {
@@ -2136,6 +2667,7 @@
         const currentYm = '2026-12';
         const paid = schedule.filter(r => r.ym <= currentYm).map(r => r.num);
         loan.paidMonths = paid;
+        syncDebtAndRecurringExpenses();
         saveState();
         renderLoans();
         showToast('Отмечены платежи по текущий месяц', 'success');
@@ -2290,17 +2822,56 @@
             badge.classList.remove('hidden');
           }
           if (tg.CloudStorage) {
-            tg.CloudStorage.getItem(STORAGE_KEY, (err, val) => {
-              if (!err && val) {
+            tg.CloudStorage.getItem('fin_v2_meta', (err, metaRaw) => {
+              if (!err && metaRaw) {
                 try {
-                  const parsed = JSON.parse(val);
-                  if (parsed && typeof parsed === 'object') {
-                    state = parsed;
-                    document.getElementById('currencySelect').value = state.currency || '₽';
-                    switchTab(state.activeTab || 'budget');
+                  const meta = JSON.parse(metaRaw);
+                  if (meta && meta.count > 0) {
+                    const keys = Array.from({ length: meta.count }, (_, i) => `fin_v2_c_${i}`);
+                    tg.CloudStorage.getItems(keys, (gErr, items) => {
+                      if (!gErr && items) {
+                        const joined = keys.map(k => items[k] || '').join('');
+                        try {
+                          const parsed = JSON.parse(joined);
+                          if (parsed && typeof parsed === 'object') {
+                            state = parsed;
+                            try { localStorage.setItem(STORAGE_KEY, joined); } catch (e) {}
+                            document.getElementById('currencySelect').value = state.currency || '₽';
+                            applyTheme();
+                            if (state.activeTab === 'mortgage') syncMortgageInputValues();
+                            switchTab(state.activeTab || 'budget');
+                            setCloudStatus(`Загружено из Telegram CloudStorage (${meta.count} ч.)`);
+                          }
+                        } catch (e) {}
+                      }
+                    });
+                    return;
                   }
                 } catch (e) {}
               }
+              // Fallback: check legacy single-key storage or push local state to cloud
+              tg.CloudStorage.getItem(STORAGE_KEY, (lErr, val) => {
+                if (!lErr && val) {
+                  try {
+                    const parsed = JSON.parse(val);
+                    if (parsed && typeof parsed === 'object') {
+                      state = parsed;
+                      try { localStorage.setItem(STORAGE_KEY, val); } catch (e) {}
+                      document.getElementById('currencySelect').value = state.currency || '₽';
+                      applyTheme();
+                      if (state.activeTab === 'mortgage') syncMortgageInputValues();
+                      switchTab(state.activeTab || 'budget');
+                      saveToCloudStorage(val);
+                      return;
+                    }
+                  } catch (e) {}
+                }
+                // If cloud is empty but localStorage has data, sync local data up to cloud
+                const localRaw = JSON.stringify(state);
+                if ((state.transactions && state.transactions.length) || (state.loans && state.loans.length) || (state.mortgage && state.mortgage.amount > 0)) {
+                  saveToCloudStorage(localRaw);
+                }
+              });
             });
           }
         } catch (e) {}
